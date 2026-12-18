@@ -1,0 +1,37 @@
+# Node / JS
+node_modules/
+dist/
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# Audio / User Data
+uploads/
+user_data.json
+config_*.json
+
+# Executables (Belong in GitHub Releases, not the source code repo)
+*.exe
+*.msi
+*.lnk
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Local references, test outputs and dev scripts (not part of the app)
+esqueleto/
+meus audiobooks/
+audiobook-text/
+find_uppercase.mjs
+
+# Internal notes (not part of the app)
+CELULAR.md
+HANDOFF.md
+PROXIMOS_PASSOS.md
+*.docx

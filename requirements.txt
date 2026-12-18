@@ -1,0 +1,16 @@
+# VideoStudio: python -m pip install -r requirements.txt
+# (o próprio app confere e instala o que faltar na primeira vez que abre)
+yt-dlp[default]
+rich
+questionary
+platformdirs
+httpx
+pillow
+textual-image
+numpy
+mutagen
+# Opcionais, instalados pelo próprio app quando a função é usada:
+#   faster-whisper   transcrever e gerar legendas com IA
+#   litellm keyring  traduzir legendas com IA (Claude, GPT, Gemini, DeepSeek, Ollama...)
+#   gallery-dl       imagens de sites que o yt-dlp não abre
+# Programas: ffmpeg/ffprobe (obrigatórios), ffplay (prévia), Deno (YouTube) — instalados pelo app se faltarem
