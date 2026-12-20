@@ -68,7 +68,39 @@ export function StudioGlow({ altura, alturaCheia, tema, className = '', style }:
     const el = tela.current, ctx = el?.getContext('2d');
     if (!el || !ctx) return;
     let h = alvo.current, v = 0, antes = performance.now();
-    const orbs = ORBS.map(o => ({ ...o, colors: o.colors.map(c => corDoTema(el, c)) }));
+    const base = ORBS.map(o => ({ ...o, colors: o.colors.map(c => corDoTema(el, c)) }));
+    let orbs = base;
+    // Tinta: enquanto um card entra, a luz toma a cor da capa dele (a mancha neutra continua neutra) e depois volta.
+    // A mistura anda em degraus de 1/20 (poucas cores diferentes para o leitor de cores guardar)
+    let tinta: [number, number, number] | null = null, mistura = 0, misturaAlvo = 0, ultimaMistura = 0;
+    const paraRgb = (cor: string): [number, number, number] => {
+      const c = document.createElement('canvas').getContext('2d');
+      if (!c) return [0, 102, 204];
+      c.fillStyle = cor; c.fillRect(0, 0, 1, 1);
+      const d = c.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2]];
+    };
+    const FATOR = [1.15, 0.7, 1, 0.85];
+    const baseRgb = base.map(o => o.colors.map(paraRgb));
+    const misturar = () => {
+      const m = Math.round(mistura * 20) / 20;
+      if (!tinta || m <= 0) { orbs = base; return; }
+      orbs = base.map((o, i) => i >= FATOR.length ? o : {
+        ...o,
+        colors: o.colors.map((_c, k) => {
+          const [r, g, b] = baseRgb[i][k], alvoC = tinta!.map(x => Math.min(255, x * FATOR[i]));
+          const mix = (a: number, z: number) => Math.round(a + (z - a) * m);
+          return `rgb(${mix(r, alvoC[0])},${mix(g, alvoC[1])},${mix(b, alvoC[2])})`;
+        }),
+      });
+    };
+    const aoTingir = (e: Event) => {
+      const cor = (e as CustomEvent<string | null>).detail;
+      if (cor) { tinta = paraRgb(cor); misturaAlvo = 1; } else misturaAlvo = 0;
+      ultimaMistura = performance.now();
+      laco.current?.acordar();
+    };
+    window.addEventListener('luz-tinta', aoTingir);
     const l = lacoDeDesenho(t => {
       const w = el.offsetWidth, H = el.offsetHeight;
       const cw = Math.max(1, Math.round(w * S)), ch = Math.max(1, Math.round(H * S));
@@ -78,7 +110,13 @@ export function StudioGlow({ altura, alturaCheia, tema, className = '', style }:
       let dt = Math.min(0.064, (agora - antes) / 1000); antes = agora;
       if (direto.current) { h = alvo.current; v = 0; }
       for (; dt > 0; dt -= 0.004) { const p = Math.min(dt, 0.004); v += (-MOLA.k * (h - alvo.current) - MOLA.c * v) * p; h += v * p; }
-      const mexendo = Math.abs(h - alvo.current) > 0.4 || Math.abs(v) > 4;
+      if (mistura !== misturaAlvo) {
+        const passo = (agora - ultimaMistura) / 200;
+        mistura = misturaAlvo > mistura ? Math.min(misturaAlvo, mistura + passo) : Math.max(misturaAlvo, mistura - passo);
+        misturar();
+      }
+      ultimaMistura = agora;
+      const mexendo = Math.abs(h - alvo.current) > 0.4 || Math.abs(v) > 4 || mistura !== misturaAlvo;
       if (!mexendo) { h = alvo.current; v = 0; }
       ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
       ctx.clearRect(0, 0, cw, ch);
@@ -89,7 +127,7 @@ export function StudioGlow({ altura, alturaCheia, tema, className = '', style }:
     }, () => !parado.current);
     laco.current = l;
     const ro = new ResizeObserver(l.acordar); ro.observe(el);
-    return () => { ro.disconnect(); l.parar(); laco.current = null; };
+    return () => { ro.disconnect(); l.parar(); laco.current = null; window.removeEventListener('luz-tinta', aoTingir); };
   }, [tema]);
   useEffect(() => { laco.current?.acordar(); }, [altura, alturaCheia, paused, lite]);
 

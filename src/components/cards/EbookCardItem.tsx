@@ -80,7 +80,8 @@ export const EbookCardItem: React.FC<EbookCardItemProps> = ({
   const ambientStyle = getCoverAmbientStyle(accentColor, resolvedTheme === 'dark', isError);
 
   const cardRef = useRef<HTMLDivElement>(null);
-  const entrada = useCardEntrance(file.id, enterDelay, cardRef);
+  const corRef = useRef(accentColor); corRef.current = accentColor;
+  const entrada = useCardEntrance(file.id, enterDelay, cardRef, () => corRef.current);
   const tagsScrollRef = useRef<HTMLDivElement>(null);
   const [expectationsAnchor, setExpectationsAnchor] = useState<HTMLElement | null>(null);
 
