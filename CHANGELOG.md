@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+- Instalador: reconhece a instalação existente e a versão dela. Aberto na pasta instalada, oferece atualizar ou reinstalar; aberto em outra pasta, oferece atualizar a instalação existente (sem segunda cópia) ou mudar o app para a pasta nova. Seus dados e ajustes continuam.
+- "Apps instalados" do Windows mostra a versão instalada de verdade (era sempre 1.0.0).
+- Estúdio: a luz "cospe" os itens na lista e eles saem mais rápido.
+- Motor na versão 1.2.0, igual ao do VideoStudio de terminal.
+
 ## 1.0.0
 - Primeira versão do VideoStudio com interface.
 - Estúdio: cole um link ou solte arquivos e escolha na primeira tag o que fazer.

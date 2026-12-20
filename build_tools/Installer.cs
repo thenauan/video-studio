@@ -12,8 +12,8 @@ using System.Reflection;
 [assembly: AssemblyCompany("VideoStudio")]
 [assembly: AssemblyProduct("VideoStudio")]
 [assembly: AssemblyCopyright("Copyright © 2026")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace VideoStudioInstaller
 {
@@ -25,6 +25,12 @@ namespace VideoStudioInstaller
         private Button btnInstall;
         private CheckBox chkCreateShortcut;
         private CheckBox chkRunAfterInstall;
+
+        // Pasta onde o app fica: esta (onde o zip foi extraído) ou, ao atualizar, a da instalação existente
+        private string InstallDir = AppDomain.CurrentDomain.BaseDirectory;
+        private static readonly string PackageDir = AppDomain.CurrentDomain.BaseDirectory;
+        // Atualizar a instalação existente em outra pasta: copia os arquivos desta versão por cima dela
+        private bool copyOverExisting = false;
 
         public InstallerForm()
         {
@@ -93,6 +99,102 @@ namespace VideoStudioInstaller
             btnInstall.Size = new Size(100, 35);
             btnInstall.Click += BtnInstall_Click;
             this.Controls.Add(btnInstall);
+
+            this.Shown += (s, e) => DetectExistingInstall();
+        }
+
+        // ===== Instalação existente =====
+        // O Windows guarda a versão e a pasta da instalação anterior ("Apps instalados"). Em vez de instalar uma
+        // segunda cópia, o instalador oferece atualizar a existente (ou substituí-la por esta pasta).
+        private static string PackageVersion(string dir)
+        {
+            try {
+                string json = File.ReadAllText(Path.Combine(dir, "package.json"));
+                var m = System.Text.RegularExpressions.Regex.Match(json, "\"version\"\\s*:\\s*\"([^\"]+)\"");
+                return m.Success ? m.Groups[1].Value : "";
+            } catch { return ""; }
+        }
+
+        private static int CompareVersions(string a, string b)
+        {
+            Version va, vb;
+            if (!Version.TryParse(a, out va) || !Version.TryParse(b, out vb)) return string.Compare(a, b, StringComparison.Ordinal);
+            return va.CompareTo(vb);
+        }
+
+        private static string NormDir(string d)
+        {
+            try { return Path.GetFullPath(d).TrimEnd(Path.DirectorySeparatorChar).ToLowerInvariant(); } catch { return (d ?? "").ToLowerInvariant(); }
+        }
+
+        private void DetectExistingInstall()
+        {
+            string installedVersion = "", installedDir = "";
+            try {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\VideoStudio")) {
+                    if (k != null) {
+                        installedVersion = Convert.ToString(k.GetValue("DisplayVersion") ?? "");
+                        installedDir = Convert.ToString(k.GetValue("InstallLocation") ?? "");
+                    }
+                }
+            } catch { }
+            if (string.IsNullOrEmpty(installedDir) || !Directory.Exists(installedDir)) return; // não instalado (ou a pasta sumiu)
+
+            string thisVersion = PackageVersion(PackageDir);
+            // A versão de verdade é a do package.json da pasta instalada (o app se atualiza sozinho e o registro pode estar atrasado)
+            string realVersion = PackageVersion(installedDir);
+            if (realVersion != "") installedVersion = realVersion;
+            int cmp = CompareVersions(installedVersion, thisVersion);
+
+            if (NormDir(installedDir) == NormDir(PackageDir)) {
+                // Esta pasta já é a instalação: atualizar ou reinstalar aqui mesmo
+                btnInstall.Text = cmp < 0 ? "Update" : "Reinstall";
+                lblStatus.Text = cmp < 0
+                    ? string.Format("VideoStudio {0} is installed here. Click 'Update' to install {1}.", installedVersion, thisVersion)
+                    : string.Format("VideoStudio {0} is already installed here. Click 'Reinstall' to repair it.", installedVersion);
+                return;
+            }
+
+            // Instalado em outra pasta
+            string what = cmp < 0 ? "Update it to version " + thisVersion
+                : cmp == 0 ? "Reinstall version " + thisVersion + " over it"
+                : "Replace it with version " + thisVersion + " (older)";
+            bool devFolder = Directory.Exists(Path.Combine(installedDir, ".git"));
+            if (devFolder) {
+                // Pasta de desenvolvimento (git): não copia por cima dela
+                var r0 = MessageBox.Show(string.Format(
+                    "VideoStudio {0} is already installed in:\n{1}\n\nThat folder is a development folder (git), so it is updated with git pull.\n\nInstall this copy here instead? Shortcuts and \"Installed apps\" will point to this folder. Your data and settings are kept.",
+                    installedVersion, installedDir), "VideoStudio is already installed", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+                if (r0 != DialogResult.OK) this.Close();
+                return;
+            }
+            var r = MessageBox.Show(string.Format(
+                "VideoStudio {0} is already installed in:\n{1}\n\nYes: {2} (recommended, no second copy).\nNo: install in this folder instead; shortcuts and \"Installed apps\" will point here and you can delete the old folder.\n\nYour data and settings are kept either way.",
+                installedVersion, installedDir, what), "VideoStudio is already installed", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (r == DialogResult.Cancel) { this.Close(); return; }
+            if (r == DialogResult.Yes) {
+                copyOverExisting = true;
+                InstallDir = installedDir.EndsWith(Path.DirectorySeparatorChar.ToString()) ? installedDir : installedDir + Path.DirectorySeparatorChar;
+                btnInstall.Text = cmp < 0 ? "Update" : "Reinstall";
+                lblStatus.Text = string.Format("Will update the installation in {0}", installedDir);
+            }
+        }
+
+        // Copia esta versão por cima da instalação existente, como o atualizador do app (updater.py): nada é apagado,
+        // e as bibliotecas já instaladas (node_modules) e o git ficam como estão
+        private static void CopyOver(string from, string to)
+        {
+            string src = Path.GetFullPath(from).TrimEnd(Path.DirectorySeparatorChar);
+            string dst = Path.GetFullPath(to).TrimEnd(Path.DirectorySeparatorChar);
+            foreach (string file in Directory.GetFiles(src, "*", SearchOption.AllDirectories)) {
+                string rel = file.Substring(src.Length + 1);
+                string first = rel.Split(Path.DirectorySeparatorChar)[0].ToLowerInvariant();
+                if (first == "node_modules" || first == ".git") continue;
+                string target = Path.Combine(dst, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                try { File.Copy(file, target, true); }
+                catch (IOException) { /* arquivo em uso (ex.: o app aberto): fica a versão anterior dele */ }
+            }
         }
 
         private async void BtnInstall_Click(object sender, EventArgs e)
@@ -104,6 +206,11 @@ namespace VideoStudioInstaller
             progressBar.MarqueeAnimationSpeed = 30; // Start progress bar animation
             
             try {
+                if (copyOverExisting) {
+                    lblStatus.Text = "Copying the new version over the existing installation...";
+                    await System.Threading.Tasks.Task.Run(() => CopyOver(PackageDir, InstallDir));
+                }
+
                 lblStatus.Text = "Checking system dependencies (Node.js and Python)...";
                 await CheckAndInstallDependencies();
 
@@ -239,7 +346,7 @@ namespace VideoStudioInstaller
             process.StartInfo.FileName = filename == "npm" ? "cmd.exe" : filename;
             process.StartInfo.Arguments = filename == "npm" ? "/c npm " + args : args;
             
-            process.StartInfo.WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            process.StartInfo.WorkingDirectory = InstallDir;
             process.StartInfo.CreateNoWindow = true;
             process.StartInfo.UseShellExecute = false;
             
@@ -259,12 +366,12 @@ namespace VideoStudioInstaller
         // Shows VideoStudio in Windows "Installed apps", with Uninstaller.exe behind its Uninstall button
         private void RegisterUninstaller()
         {
-            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            string dir = InstallDir;
             string exe = Path.Combine(dir, "Uninstaller.exe");
             if (!File.Exists(exe)) return;
             using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\VideoStudio")) {
                 k.SetValue("DisplayName", "VideoStudio");
-                k.SetValue("DisplayVersion", "1.0.0");
+                k.SetValue("DisplayVersion", PackageVersion(dir));
                 k.SetValue("Publisher", "VideoStudio");
                 k.SetValue("DisplayIcon", Path.Combine(dir, "public", "icon.ico"));
                 k.SetValue("InstallLocation", dir);
@@ -280,7 +387,7 @@ namespace VideoStudioInstaller
                 // Determine paths
                 string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
                 string shortcutPath = Path.Combine(desktop, "VideoStudio.lnk");
-                string targetDir = AppDomain.CurrentDomain.BaseDirectory;
+                string targetDir = InstallDir;
                 string targetPath = Path.Combine(targetDir, "VideoStudio.exe");
                 string iconPath = Path.Combine(targetDir, "public", "icon.ico");
                 string vbsPath = Path.Combine(Path.GetTempPath(), "CreateShortcut.vbs");
@@ -311,9 +418,9 @@ namespace VideoStudioInstaller
         private void RunApp()
         {
             try {
-                string targetPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "VideoStudio.exe");
+                string targetPath = Path.Combine(InstallDir, "VideoStudio.exe");
                 if (File.Exists(targetPath)) {
-                    Process.Start(new ProcessStartInfo(targetPath) { WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory });
+                    Process.Start(new ProcessStartInfo(targetPath) { WorkingDirectory = InstallDir });
                 } else {
                     MessageBox.Show("Executable not found! Try running the app manually.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
