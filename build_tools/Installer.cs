@@ -265,7 +265,7 @@ namespace VideoStudioInstaller
                     string dir = InstallDir;
                     await System.Threading.Tasks.Task.Run(() => ExtractPayload(dir));
                 }
-                if (copyOverExisting) {
+                else if (copyOverExisting) {
                     lblStatus.Text = "Copying the new version over the existing installation...";
                     await System.Threading.Tasks.Task.Run(() => CopyOver(PackageDir, InstallDir));
                 }
