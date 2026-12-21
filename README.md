@@ -42,28 +42,33 @@
 
 > An internet connection is needed during installation (to download dependencies, about 300 MB) and to download videos.
 
-### 🪟 Windows
-1. Download **[VideoStudio-Setup.exe](https://github.com/thenauan/video-studio/releases/latest/download/VideoStudio-Setup.exe)** (a single file).
-2. Open it and click **Install**. It installs the app and everything it needs (Node.js, Python and FFmpeg when missing), with no administrator rights.
+### 🪟 Windows (10 and 11)
+1. Download **[VideoStudio-Setup.exe](https://github.com/thenauan/video-studio/releases/latest/download/VideoStudio-Setup.exe)**, a single file.
+2. Open it and click **Install**. It installs VideoStudio and whatever is missing (Node.js, Python, FFmpeg). No administrator rights needed. If Windows SmartScreen warns about an unknown app, click **More info › Run anyway**.
 3. Open **VideoStudio** from the Start menu or the Desktop shortcut.
 
-### 🍎 macOS / 🐧 Linux
-1. Download `VideoStudio-Unix.zip` from the [Releases](https://github.com/thenauan/video-studio/releases) page.
-2. Extract the folder.
-3. Open a terminal in the folder and run:
-   - macOS: `bash installer_mac.sh` (installs FFmpeg with Homebrew when available)
-   - Linux: `bash installer_linux.sh` (install FFmpeg with your package manager, e.g. `sudo apt install ffmpeg`)
-4. The app is added to your Desktop or Applications menu.
+Already installed? Open the same file: it recognizes the installed version and offers **Update** (newer version) or **Reinstall** (same version). Your files and settings are kept. The app also updates itself when a new version comes out.
+
+### 🍎 macOS
+1. Download **[VideoStudio-Unix.zip](https://github.com/thenauan/video-studio/releases/latest/download/VideoStudio-Unix.zip)** and double-click it to extract.
+2. Open **Terminal** in the extracted folder and run `bash installer_mac.sh` (it installs Node.js, Python and FFmpeg with Homebrew when available).
+3. Open **VideoStudio** from Applications.
+
+### 🐧 Linux
+1. Download **[VideoStudio-Unix.zip](https://github.com/thenauan/video-studio/releases/latest/download/VideoStudio-Unix.zip)** and extract it.
+2. Install FFmpeg with your package manager (for example `sudo apt install ffmpeg`).
+3. In a terminal inside the folder, run `bash installer_linux.sh`.
+4. Open **VideoStudio** from your applications menu.
 
 ### ⚙️ Requirements
 - [Node.js](https://nodejs.org/) 18 or newer
 - [Python](https://www.python.org/) 3.10 or newer
 - [FFmpeg](https://ffmpeg.org/) (joins video and audio, converts, cuts and compresses)
 
-The installers check and install these for you. If something goes missing later, the app repairs itself when it opens. AI transcription (faster-whisper) is installed the first time you use it.
+The installer checks and installs these for you. If something goes missing later, the app repairs itself when it opens. AI transcription (faster-whisper) is installed the first time you use it.
 
 ### 🗑️ Uninstall
-- Windows: **Settings › Apps › Installed apps › VideoStudio**, or run `Uninstaller.exe` in the app folder (`%LOCALAPPDATA%\\Programs\\VideoStudio`).
+- Windows: **Settings › Apps › Installed apps › VideoStudio › Uninstall**.
 - macOS: `bash uninstaller_mac.sh`. Linux: `bash uninstaller_linux.sh`.
 
 Only the app's files and shortcuts are removed. Your videos, audio and subtitles are kept, and deleting the settings is optional.
