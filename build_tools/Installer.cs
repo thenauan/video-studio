@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows.Forms;
 using System.Net;
 using System.Reflection;
+using System.IO.Compression;
 
 // Define Assembly Information for the executable
 [assembly: AssemblyTitle("VideoStudio Installer")]
@@ -26,9 +27,12 @@ namespace VideoStudioInstaller
         private CheckBox chkCreateShortcut;
         private CheckBox chkRunAfterInstall;
 
-        // Pasta onde o app fica: esta (onde o zip foi extraído) ou, ao atualizar, a da instalação existente
-        private string InstallDir = AppDomain.CurrentDomain.BaseDirectory;
-        private static readonly string PackageDir = AppDomain.CurrentDomain.BaseDirectory;
+        // Instalador de arquivo único: o app vem dentro deste .exe (recurso payload.zip). Sem ele, é o Installer.exe do zip.
+        private static readonly bool HasPayload = Assembly.GetExecutingAssembly().GetManifestResourceInfo("payload.zip") != null;
+        // Pasta onde o app fica: a do zip extraído ou, no instalador de arquivo único, %LOCALAPPDATA%\Programs\VideoStudio
+        // (ou a instalação existente). Ao atualizar outra pasta, a da instalação existente.
+        private static readonly string PackageDir = HasPayload ? DefaultInstallDir() : AppDomain.CurrentDomain.BaseDirectory;
+        private string InstallDir = PackageDir;
         // Atualizar a instalação existente em outra pasta: copia os arquivos desta versão por cima dela
         private bool copyOverExisting = false;
 
@@ -100,6 +104,7 @@ namespace VideoStudioInstaller
             btnInstall.Click += BtnInstall_Click;
             this.Controls.Add(btnInstall);
 
+            if (HasPayload) lblStatus.Text = "Ready to install in " + PackageDir.TrimEnd('\\') + ".";
             this.Shown += (s, e) => DetectExistingInstall();
         }
 
@@ -113,6 +118,55 @@ namespace VideoStudioInstaller
                 var m = System.Text.RegularExpressions.Regex.Match(json, "\"version\"\\s*:\\s*\"([^\"]+)\"");
                 return m.Success ? m.Groups[1].Value : "";
             } catch { return ""; }
+        }
+
+        // Versão que vem dentro deste instalador (package.json do payload.zip)
+        private static string PayloadVersion()
+        {
+            try {
+                using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
+                using (var z = new ZipArchive(s, ZipArchiveMode.Read)) {
+                    var e = z.GetEntry("package.json");
+                    using (var r = new StreamReader(e.Open())) {
+                        var m = System.Text.RegularExpressions.Regex.Match(r.ReadToEnd(), "\"version\"\\s*:\\s*\"([^\"]+)\"");
+                        return m.Success ? m.Groups[1].Value : "";
+                    }
+                }
+            } catch { return ""; }
+        }
+
+        // Onde o instalador de arquivo único põe o app: a instalação existente (se não for pasta de desenvolvimento)
+        // ou %LOCALAPPDATA%\Programs\VideoStudio, sem pedir permissão de administrador
+        private static string DefaultInstallDir()
+        {
+            try {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\VideoStudio")) {
+                    string d = k == null ? "" : Convert.ToString(k.GetValue("InstallLocation") ?? "");
+                    if (d != "" && Directory.Exists(d) && !Directory.Exists(Path.Combine(d, ".git")))
+                        return d.EndsWith(Path.DirectorySeparatorChar.ToString()) ? d : d + Path.DirectorySeparatorChar;
+                }
+            } catch { }
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "VideoStudio") + Path.DirectorySeparatorChar;
+        }
+
+        // Põe os arquivos do app (payload.zip) na pasta. Arquivo em uso (ex.: o app aberto) fica como estava.
+        private static void ExtractPayload(string dir)
+        {
+            string root = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar);
+            Directory.CreateDirectory(root);
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
+            using (var z = new ZipArchive(s, ZipArchiveMode.Read)) {
+                foreach (var e in z.Entries) {
+                    if (e.FullName.EndsWith("/") || e.FullName.EndsWith("\\")) continue;
+                    string target = Path.GetFullPath(Path.Combine(root, e.FullName));
+                    if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    try {
+                        using (var from = e.Open())
+                        using (var to = new FileStream(target, FileMode.Create, FileAccess.Write)) from.CopyTo(to);
+                    } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+            }
         }
 
         private static int CompareVersions(string a, string b)
@@ -140,7 +194,7 @@ namespace VideoStudioInstaller
             } catch { }
             if (string.IsNullOrEmpty(installedDir) || !Directory.Exists(installedDir)) return; // não instalado (ou a pasta sumiu)
 
-            string thisVersion = PackageVersion(PackageDir);
+            string thisVersion = HasPayload ? PayloadVersion() : PackageVersion(PackageDir);
             // A versão de verdade é a do package.json da pasta instalada (o app se atualiza sozinho e o registro pode estar atrasado)
             string realVersion = PackageVersion(installedDir);
             if (realVersion != "") installedVersion = realVersion;
@@ -206,6 +260,11 @@ namespace VideoStudioInstaller
             progressBar.MarqueeAnimationSpeed = 30; // Start progress bar animation
             
             try {
+                if (HasPayload) {
+                    lblStatus.Text = "Copying VideoStudio to " + InstallDir.TrimEnd('\\') + "...";
+                    string dir = InstallDir;
+                    await System.Threading.Tasks.Task.Run(() => ExtractPayload(dir));
+                }
                 if (copyOverExisting) {
                     lblStatus.Text = "Copying the new version over the existing installation...";
                     await System.Threading.Tasks.Task.Run(() => CopyOver(PackageDir, InstallDir));
@@ -228,8 +287,10 @@ namespace VideoStudioInstaller
                 if (chkCreateShortcut.Checked)
                 {
                     lblStatus.Text = "Creating Desktop Shortcut...";
-                    CreateShortcut();
+                    CreateShortcut(Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
                 }
+                // Menu Iniciar: sempre, para achar o app pela busca do Windows
+                CreateShortcut(Environment.GetFolderPath(Environment.SpecialFolder.Programs));
 
                 try { RegisterUninstaller(); } catch { }
 
@@ -381,11 +442,11 @@ namespace VideoStudioInstaller
             }
         }
 
-        private void CreateShortcut()
+        private void CreateShortcut(string folder)
         {
             try {
                 // Determine paths
-                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                string desktop = folder;
                 string shortcutPath = Path.Combine(desktop, "VideoStudio.lnk");
                 string targetDir = InstallDir;
                 string targetPath = Path.Combine(targetDir, "VideoStudio.exe");

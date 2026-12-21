@@ -43,10 +43,9 @@
 > An internet connection is needed during installation (to download dependencies, about 300 MB) and to download videos.
 
 ### 🪟 Windows
-1. Download `VideoStudio-Windows.zip` from the [Releases](https://github.com/thenauan/video-studio/releases) page.
-2. Extract the folder wherever you like.
-3. Run `Installer.exe`. It installs everything the app needs (including FFmpeg, through winget, when missing).
-4. Open the app from the Desktop shortcut **VideoStudio**.
+1. Download **[VideoStudio-Setup.exe](https://github.com/thenauan/video-studio/releases/latest/download/VideoStudio-Setup.exe)** (a single file).
+2. Open it and click **Install**. It installs the app and everything it needs (Node.js, Python and FFmpeg when missing), with no administrator rights.
+3. Open **VideoStudio** from the Start menu or the Desktop shortcut.
 
 ### 🍎 macOS / 🐧 Linux
 1. Download `VideoStudio-Unix.zip` from the [Releases](https://github.com/thenauan/video-studio/releases) page.
@@ -64,7 +63,7 @@
 The installers check and install these for you. If something goes missing later, the app repairs itself when it opens. AI transcription (faster-whisper) is installed the first time you use it.
 
 ### 🗑️ Uninstall
-- Windows: **Settings › Apps › Installed apps › VideoStudio**, or run `Uninstaller.exe` in the app folder.
+- Windows: **Settings › Apps › Installed apps › VideoStudio**, or run `Uninstaller.exe` in the app folder (`%LOCALAPPDATA%\\Programs\\VideoStudio`).
 - macOS: `bash uninstaller_mac.sh`. Linux: `bash uninstaller_linux.sh`.
 
 Only the app's files and shortcuts are removed. Your videos, audio and subtitles are kept, and deleting the settings is optional.

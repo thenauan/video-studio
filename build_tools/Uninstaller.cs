@@ -123,6 +123,8 @@ namespace VideoStudioUninstaller
             }
 
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            // Atalho do Menu Iniciar (instalador de arquivo único)
+            try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "VideoStudio.lnk")); } catch { }
             foreach (var n in new[] { "VideoStudio.lnk", "VideoStudio with AI.lnk" }) {
                 try { File.Delete(Path.Combine(desktop, n)); } catch { }
             }
