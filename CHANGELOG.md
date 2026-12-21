@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+- Luz do Estúdio: um bloco grande centralizado em volta da área de carregar arquivos, mais largo que alto como a tela e longe do título; com itens, fica menor em volta da linha de adicionar.
+- No meio das cores, uma mancha preta no tema escuro e branca no claro.
+- Quinas da luz arredondadas e fluidas, sem pontas.
+- Ao excluir ou cancelar o último item, o pop-up some primeiro, o card encolhe e só depois a luz volta a ocupar a tela, mais rápida.
+
 ## 1.0.2
 - Versão nova: um botão redondo com brilho leve aparece no cabeçalho das telas de menus, com um pop-up (Atualizar agora e Ver novidades).
 - Tela da atualização: novidades da versão, avisos de segurança e direitos autorais, com Atualizar depois e Atualizar agora no cabeçalho.

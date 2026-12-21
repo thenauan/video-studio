@@ -12,17 +12,11 @@ import { actionOf, ACCEPT_ATTR } from '../studio/studio';
 import { useApp } from '../app/AppContext';
 import { StudioGlow } from '../components/StudioGlow';
 
-// Fundo da área de arrastar: vai do topo da tela até a base, com 16 px de margem nos quatro lados
-// (o mesmo recuo do menu lateral). O título e o conteúdo da área ficam por cima.
-// A tela começa em (topo do cabeçalho + 60 px) e o conteúdo tem 32 px de margem lateral, daí os recuos.
-const DROPZONE_BG_BOX: React.CSSProperties = {
-  top: 'calc(16px - var(--app-header-top) - 60px)',
-  left: -28,
-  right: -28,
-};
-// Com cards: o brilho sobe e fica no topo, atrás do título e dos botões do cabeçalho, até um pouco abaixo da faixa
-// do link e dos arquivos
-const BAND_EXTRA = 120;
+// Luz do Estúdio: um bloco grande, centralizado em volta da área de carregar arquivos (e não colado no título), com
+// as bordas e os cantos se deformando. Sem itens, quase quadrado em volta do ícone e dos textos; com itens, menor, em
+// volta da faixa do link e dos arquivos. A posição e o tamanho mudam com uma transição suave.
+const GLOW_FOLGA_CHEIA = 460; // quanto o bloco passa do conteúdo da área de arrastar (somado ao maior lado)
+const GLOW_FOLGA_FAIXA = { x: 420, y: 190 };
 
 /** Campo de colar link: colar ou Enter já cria o card. Ao passar o mouse ou clicar, aparece o botão "Colar" */
 function LinkField({ className = '', compact = false }: { className?: string; compact?: boolean }) {
@@ -97,7 +91,8 @@ function LinkField({ className = '', compact = false }: { className?: string; co
 export function ConverterScreen() {
   const { accentColor, resolvedTheme, t, showToast, playingSnippet, toggleSnippet, phase, setPhase, files, setFiles, fileInputRef, coverColorsMap, outputFolder, fileTypeOption, selectedVoice, setSelectedVoice, setShowCancelModal, cancelModalAnchor, setCancelModalAnchor, setEditingCoverFileId, coverFileInputRef, handleOpenMetadataModal, activeSettingSelector, setActiveSettingSelector, handleFileUpload, handleRetryFile, handleContinueWithoutTranslation, handleContinueWithoutText, handleRetryAllFailed, availableVoices, pauseStudio } = useApp();
   // Sem e-books: a área de arrastar ocupa todo o conteúdo, alinhando a base com a do menu lateral (16 px da borda)
-  const showDropzone = phase === 0 || (phase === 1 && files.length === 0);
+  // Com a lista recém-esvaziada, a área de arrastar e a luz cheia só voltam depois que o último card sai (useAppState)
+  const showDropzone = phase === 0;
   const [dropHover, setDropHover] = useState(false);
   // Enquanto a luz "cospe" cards na lista, a faixa de adicionar some rapidinho (cardMotion.ts)
   const [cuspindo, setCuspindo] = useState(false);
@@ -107,19 +102,32 @@ export function ConverterScreen() {
     return () => window.removeEventListener('cuspindo', fn);
   }, []);
   const dropBgRef = useRef<HTMLDivElement>(null);
-  // Altura do brilho: a tela toda sem cards; com cards, só a faixa do topo (até a linha do link e dos arquivos)
+  const rootRef = useRef<HTMLDivElement>(null);
   const bandRowRef = useRef<HTMLDivElement>(null);
-  const [glowH, setGlowH] = useState({ full: typeof window !== 'undefined' ? window.innerHeight - 32 : 800, band: 340 });
+  // Caixa da luz, medida em volta do conteúdo marcado com [data-glow-centro]
+  const [glowBox, setGlowBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   useEffect(() => {
     const measure = () => {
-      const bg = dropBgRef.current, row = bandRowRef.current;
-      const full = window.innerHeight - 32;
-      const band = bg && row ? Math.round(row.getBoundingClientRect().bottom - bg.getBoundingClientRect().top + BAND_EXTRA) : 340;
-      setGlowH(g => (g.full === full && (row ? g.band === band : true)) ? g : { full, band: row ? band : g.band });
+      const root = rootRef.current, alvo = root?.querySelector('[data-glow-centro]');
+      if (!root || !alvo) return;
+      const r = root.getBoundingClientRect(), c = alvo.getBoundingClientRect();
+      const maxW = r.width + 56; // pode passar 28 px de cada lado do conteúdo (o mesmo recuo de antes)
+      const cx = c.left + c.width / 2 - r.left, cy = c.top + c.height / 2 - r.top;
+      let width: number, height: number;
+      if (showDropzone) {
+        // Na proporção da tela: no computador, mais largo que alto
+        height = Math.min(window.innerHeight - 40, Math.max(c.height + 320, 520));
+        width = Math.min(maxW, Math.max(c.width + GLOW_FOLGA_CHEIA, height * (window.innerWidth / window.innerHeight)));
+      }
+      else { width = Math.min(maxW, c.width + GLOW_FOLGA_FAIXA.x); height = c.height + GLOW_FOLGA_FAIXA.y; }
+      const left = Math.max(-28, Math.min(r.width + 28 - width, cx - width / 2));
+      const box = { top: Math.round(cy - height / 2), left: Math.round(left), width: Math.round(width), height: Math.round(height) };
+      setGlowBox(b => (b && b.top === box.top && b.left === box.left && b.width === box.width && b.height === box.height) ? b : box);
     };
     measure();
+    const t1 = setTimeout(measure, 120), t2 = setTimeout(measure, 450); // depois das entradas com mola
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', measure); };
   }, [showDropzone, files.length > 0]);
   return (
     <motion.div
@@ -136,12 +144,13 @@ export function ConverterScreen() {
           handleFileUpload(evt);
         }
       }}
+      ref={rootRef}
       className={`w-full flex flex-col relative isolate ${showDropzone ? 'min-h-[calc(100dvh-var(--app-header-top)-76px)] -mb-8' : ''}`}
     >
-      {/* Fundo das cores do ícone em movimento, atrás do título e da área de arrastar. Ao chegar o primeiro card,
-          sobe como fumaça e fica preso no topo, atrás do cabeçalho */}
-      <div aria-hidden="true" ref={dropBgRef} className="absolute -z-10 pointer-events-none" style={DROPZONE_BG_BOX}>
-        <StudioGlow altura={showDropzone ? glowH.full : glowH.band} alturaCheia={glowH.full} tema={`${resolvedTheme}-${accentColor}`}
+      {/* Fundo das cores do ícone em movimento, em volta da área de carregar arquivos */}
+      <div aria-hidden="true" ref={dropBgRef} className="absolute -z-10 pointer-events-none transition-[top,left,width] duration-[350ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]"
+        style={glowBox ? { top: glowBox.top, left: glowBox.left, width: glowBox.width } : { top: 0, left: 0, width: 0 }}>
+        <StudioGlow altura={glowBox?.height || 0} alturaCheia={glowBox?.height || 0} tema={`${resolvedTheme}-${accentColor}`}
           className={`block w-full transition-opacity duration-300 ${dropHover ? 'opacity-100' : 'opacity-85'}`} />
       </div>
       {/* Título Principal */}
@@ -173,7 +182,7 @@ export function ConverterScreen() {
           onMouseLeave={() => setDropHover(false)}
         >
           {/* A área não cresce: o ícone e o texto é que dão zoom ao passar o mouse (como nos cards da Ajuda) */}
-          <div className="flex flex-col items-center transition-transform duration-500 ease-out group-hover:scale-[1.06]">
+          <div data-glow-centro className="flex flex-col items-center transition-transform duration-500 ease-out group-hover:scale-[1.06]">
             <div className="text-winblue flex items-center justify-center mb-5 transition-transform duration-500 ease-out group-hover:scale-[1.15]">
               <LuUpload size={48} />
             </div>
@@ -201,7 +210,7 @@ export function ConverterScreen() {
           transition={{ type: 'spring', stiffness: 520, damping: 38, delay: 0.04 }}
           className="relative z-10 mt-6 mb-20 max-md:mb-10"
         >
-          <div className={`flex items-center justify-center gap-3 ${cuspindo ? 'opacity-0 blur-[4px] scale-[0.94] transition-[opacity,filter,transform] duration-[120ms] ease-in' : 'transition-[opacity,filter,transform] duration-[160ms] ease-out'}`}>
+          <div data-glow-centro className={`flex items-center justify-center gap-3 ${cuspindo ? 'opacity-0 blur-[4px] scale-[0.94] transition-[opacity,filter,transform] duration-[120ms] ease-in' : 'transition-[opacity,filter,transform] duration-[160ms] ease-out'}`}>
           <LinkField compact className="w-[min(520px,100%)] min-w-0" />
           <button
             type="button"
@@ -217,7 +226,7 @@ export function ConverterScreen() {
 
       <LayoutGroup id="converter-cards">
       {/* FASE 1: LISTA DE LIVROS CARREGADOS & METADADOS */}
-      {phase === 1 && files.length > 0 && (
+      {phase === 1 && (
         <div className="space-y-6">
           <div className="flex flex-col gap-4 w-full">
             <AnimatePresence mode="popLayout">
@@ -241,9 +250,6 @@ export function ConverterScreen() {
                     onRemoveFile={() => {
                       setFiles(prev => {
                         const next = prev.filter(f => f.id !== file.id);
-                        if (next.length === 0) {
-                          setTimeout(() => setPhase(0), 130);
-                        }
                         return next;
                       });
                     }}
@@ -302,9 +308,6 @@ export function ConverterScreen() {
                           onRemoveFile={() => {
                             setFiles(prev => {
                               const next = prev.filter(f => f.id !== file.id);
-                              if (next.length === 0 && convertingFiles.length === 0) {
-                                setTimeout(() => setPhase(0), 130);
-                              }
                               return next;
                             });
                           }}

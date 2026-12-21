@@ -390,20 +390,16 @@ export function useAppState() {
     }
   }, [files]);
 
-  // Lista vazia (último livro removido, com ou sem erro, convertendo ou não): volta a área de arrastar
+  // Lista vazia (último livro removido, com ou sem erro, convertendo ou não): volta a área de arrastar. Primeiro o
+  // pop-up de confirmação some e o card encolhe até sumir; só depois a luz volta a ocupar a tela
   useEffect(() => {
     if (files.length > 0 || (phase !== 1 && phase !== 2)) return;
-    const timer = setTimeout(() => setPhase(0), 220);
+    const timer = setTimeout(() => setPhase(0), 300);
     return () => clearTimeout(timer);
   }, [files.length, phase]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [coverColorsMap, setCoverColorsMap] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (files.length === 0 && phase === 1) {
-      setPhase(0);
-    }
-  }, [files.length, phase]);
 
   // Pasta de Salvamento e Preferências
   const [outputFolder, setOutputFolder] = useState(() => {

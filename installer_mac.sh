@@ -68,7 +68,7 @@ cat << 'PLIST' > "$APP_DIR/Contents/Info.plist"
   <key>CFBundleExecutable</key><string>launcher</string>
   <key>CFBundleIconFile</key><string>icon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.2</string>
+  <key>CFBundleShortVersionString</key><string>1.0.3</string>
 </dict>
 </plist>
 PLIST

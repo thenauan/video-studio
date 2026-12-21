@@ -1543,14 +1543,14 @@ html.dark aside.sidebar-safe {
   --orb-red: #FF2A2A;    /* vermelho */
   --orb-green: #E8172E;  /* vermelho carmim */
   --orb-yellow: #FF8A2A; /* laranja */
-  --orb-mono: rgb(40 8 8 / 0.55);
+  --orb-mono: rgb(255 255 255 / 0.9); /* no meio das cores: branco no tema claro */
 }
 .dark {
   --orb-blue: #7E22CE;   /* roxo */
   --orb-red: #FF1010;    /* vermelho */
   --orb-green: #C8001E;  /* vermelho carmim */
   --orb-yellow: #FF7A00; /* laranja */
-  --orb-mono: rgb(0 0 0 / 0.85);
+  --orb-mono: rgb(0 0 0 / 0.9); /* e preto no escuro */
 }
 
 /* Barras com o mesmo destaque dos botões do cabeçalho (ex.: os filtros da Biblioteca): sombra igual e, no escuro,
