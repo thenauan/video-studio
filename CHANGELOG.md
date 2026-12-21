@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+- Versão nova: um botão redondo com brilho leve aparece no cabeçalho das telas de menus, com um pop-up (Atualizar agora e Ver novidades).
+- Tela da atualização: novidades da versão, avisos de segurança e direitos autorais, com Atualizar depois e Atualizar agora no cabeçalho.
+- Ajustes › Sistema e sobre › Atualizações: procurar ao abrir, atualizar automaticamente e procurar agora.
+- Botões do cabeçalho com texto mostram o ícone depois do texto.
+
 ## 1.0.1
 - Instalador: reconhece a instalação existente e a versão dela. Aberto na pasta instalada, oferece atualizar ou reinstalar; aberto em outra pasta, oferece atualizar a instalação existente (sem segunda cópia) ou mudar o app para a pasta nova. Seus dados e ajustes continuam.
 - "Apps instalados" do Windows mostra a versão instalada de verdade (era sempre 1.0.0).

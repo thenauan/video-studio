@@ -2,6 +2,8 @@
 // Procura a versão mais recente ao abrir o app (e a cada 6 h), baixa e instala sozinho quando "Atualizar
 // automaticamente" está ligado, e avisa tudo nas notificações do cabeçalho. A versão nova vale depois de
 // reiniciar. O Modo de Desenvolvedor simula o fluxo inteiro sem baixar nada.
+// Versão nova: um botão com brilho no cabeçalho (useAppState) abre um pop-up e a tela da atualização (UpdatesScreen);
+// Ajustes › Sistema e sobre › Atualizações liga ou desliga a busca ao abrir e a instalação automática.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface UpdateInfo {
@@ -47,6 +49,9 @@ export function useUpdater(
   conversoesAtivas: boolean,
 ) {
   const [autoUpdate, setAutoUpdateState] = useState(() => safeGet('auto_update') !== 'false');
+  // Procurar ao abrir o app (e a cada 6 h)
+  const [checkOnStart, setCheckOnStartState] = useState(() => safeGet('update_check_on_start') !== 'false');
+  const [lastCheck, setLastCheck] = useState<number | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ stage: 'idle', progress: 0 });
   const [updateError, setUpdateError] = useState<string | null>(null);
@@ -61,6 +66,10 @@ export function useUpdater(
   const setAutoUpdate = useCallback((v: boolean) => {
     setAutoUpdateState(v);
     safeSet('auto_update', v ? 'true' : 'false');
+  }, []);
+  const setCheckOnStart = useCallback((v: boolean) => {
+    setCheckOnStartState(v);
+    safeSet('update_check_on_start', v ? 'true' : 'false');
   }, []);
 
   // Avisos no cabeçalho a cada mudança de etapa
@@ -115,7 +124,6 @@ export function useUpdater(
     setUpdateError(null);
     setUpdateStatus({ stage: 'idle', progress: 0 });
     setUpdateInfo(info);
-    avisar.current('Nova versão 9.9.9 disponível (simulação): ver novidades', { action: () => abrir.current(), duration: 8000 });
   }, [updateInfo]);
 
   // ----- Instalar -----
@@ -151,17 +159,13 @@ export function useUpdater(
         return null;
       }
       setUpdateInfo(info);
+      setLastCheck(Date.now());
       setUpdateStatus(s => (s.stage === 'checking' ? { stage: 'idle', progress: 0 } : s));
       if (!info.available) {
         if (manual) avisar.current(`Você já está na versão mais recente (${info.current})`);
         return info as UpdateInfo;
       }
-      const automatico = safeGet('auto_update') !== 'false';
-      if (automatico && info.canInstall && !manual) {
-        avisar.current(`Nova versão ${info.latest} disponível: baixando automaticamente`, { action: () => abrir.current() });
-      } else {
-        avisar.current(`Nova versão ${info.latest} disponível: ver novidades`, { action: () => abrir.current(), duration: 8000 });
-      }
+      // O aviso da versão nova é o botão com brilho no cabeçalho (sem notificação a mais)
       return info as UpdateInfo;
     } catch {
       if (manual) avisar.current('Não foi possível procurar atualizações: o serviço local não respondeu');
@@ -179,6 +183,8 @@ export function useUpdater(
         const s: UpdateStatus = await (await fetch('/api/update/status')).json();
         if (s.stage !== 'idle') { aplicarStatus(s); if (s.stage !== 'ready' && s.stage !== 'error') acompanhar(); return; }
       } catch { /* sem servidor */ }
+      // Busca ao abrir desligada nos Ajustes: só procura quando a pessoa pede
+      if (safeGet('update_check_on_start') === 'false') return;
       const info = await checkForUpdates(false);
       if (info?.available && info.canInstall && safeGet('auto_update') !== 'false') instalarAuto.current = true;
     };
@@ -221,5 +227,5 @@ export function useUpdater(
     window.location.reload();
   }, [conversoesAtivas, updateInfo]);
 
-  return { autoUpdate, setAutoUpdate, updateInfo, updateStatus, updateError, checkForUpdates, installUpdate, restartToUpdate, simulateUpdate };
+  return { autoUpdate, setAutoUpdate, checkOnStart, setCheckOnStart, lastCheck, updateInfo, updateStatus, updateError, checkForUpdates, installUpdate, restartToUpdate, simulateUpdate };
 }

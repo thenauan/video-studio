@@ -26,7 +26,9 @@ export type ScreenId =
   | 'explore-section'
   | 'synopsis'
   | 'settings-data' 
-  | 'settings-about';
+  | 'settings-about'
+  | 'settings-updates'
+  | 'updates';
 
 export type Phase = 0 | 1 | 2 | 3;
 
