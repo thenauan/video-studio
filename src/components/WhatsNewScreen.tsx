@@ -27,6 +27,16 @@ const RELEASE_NOTES: Record<string, Notes> = {
       'Optimized NVIDIA NIM and free Google Translate connections to prevent stalls and rate limits',
     ],
   },
+  '1.0.5': {
+    pt: [
+      'Modo Turbo na NVIDIA NIM: usa 3 modelos gratuitos ao mesmo tempo em paralelo para traduzir legendas muito mais rápido',
+      'Perfis de velocidade otimizados para todos os provedores (OpenAI, Claude, Gemini, DeepSeek, Mistral, OpenRouter, NVIDIA NIM e Ollama) com lotes maiores e maior paralelismo',
+    ],
+    en: [
+      'NVIDIA NIM Turbo Mode: runs 3 free models simultaneously in parallel for much faster subtitle translation',
+      'Optimized speed profiles for all providers (OpenAI, Claude, Gemini, DeepSeek, Mistral, OpenRouter, NVIDIA NIM and Ollama) with larger batches and higher concurrency',
+    ],
+  },
 };
 
 const KEY = 'app_last_seen_version';
