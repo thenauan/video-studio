@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+- Novo provedor gratuito NVIDIA NIM para tradução de legendas com IA (Nemotron 3.5 Super 120B, Nemotron 3.5 Lightning 30B, Qwen 4 35B, Laguna XS 2.1 e Nemotron 3 Nano 30B).
+- Modelos gratuitos (NVIDIA NIM e Ollama) sinalizados na escolha do motor de tradução.
+- Conexão otimizada com a NVIDIA NIM (sem corte por tokens de raciocínio) e com o Google Tradutor grátis (ritmo suave contra bloqueios).
+- Ajuda e tela de novidades atualizadas com os novos modelos gratuitos.
+
 ## 1.0.3
 - Luz do Estúdio: um bloco grande centralizado em volta da área de carregar arquivos, mais largo que alto como a tela e longe do título; com itens, fica menor em volta da linha de adicionar.
 - No meio das cores, uma mancha preta no tema escuro e branca no claro.

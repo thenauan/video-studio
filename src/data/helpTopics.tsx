@@ -102,7 +102,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       { title: 'Modelo', text: 'Modelos maiores acertam mais, mas demoram mais. A placa de vídeo NVIDIA é usada quando existe.' },
     ],
     features: [
-      { icon: Languages, title: 'Tradução', text: 'Legendas e transcrições para dezenas de idiomas.' },
+      { icon: Languages, title: 'Tradução', text: 'Legendas e transcrições para dezenas de idiomas, com Google grátis, Ollama grátis no computador, NVIDIA NIM grátis (Nemotron 3.5 Super, Nemotron Lightning, Qwen 4 e Laguna) ou outros provedores de IA.' },
       { icon: FileText, title: 'Texto', text: 'Transcrição em TXT, SRT, VTT ou LRC.' },
     ],
   },

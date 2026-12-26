@@ -15,7 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 URL = "https://translate.googleapis.com/translate_a/single"
 LOTE_CARACTERES = 3800
-PARALELOS = 4
+PARALELOS = 2  # ritmo suave para evitar bloqueio 429 do Google em vídeos longos
+PAUSA_GOOGLE = 0.45
 # Códigos do app -> códigos do Google (quase todos iguais)
 GOOGLE = {"zh": "zh-CN", "he": "iw", "pt-BR": "pt"}
 
@@ -79,10 +80,12 @@ def _mymemory(texto, alvo, origem):
 
 def _pedir(texto, alvo, origem="auto"):
     ultimo = None
-    for tentativa in range(3):
+    for tentativa in range(4):
         if time.time() >= _GOOGLE_PAUSADO[0]:
             try:
-                return _google(texto, alvo, origem)
+                res = _google(texto, alvo, origem)
+                time.sleep(PAUSA_GOOGLE)
+                return res
             except urllib.error.HTTPError as e:
                 ultimo = e
                 if e.code == 429:
@@ -222,19 +225,24 @@ class IA:
         self.ia, self.alvo, self.origem = ia, alvo, origem
         self.lit = _litellm()
 
+    def _is_nvidia(self):
+        return self.ia.get("provedor") == "nvidia" or "integrate.api.nvidia.com" in (self.ia.get("api_base") or "")
+
     def _chamar(self, mensagens, max_tokens):
-        kw = {"model": self.ia["modelo"], "messages": mensagens, "temperature": 0.2, "max_tokens": max_tokens, "timeout": 180}
+        kw = {"model": self.ia["modelo"], "messages": mensagens, "temperature": 0.2, "max_tokens": max_tokens, "timeout": 90}
         if self.ia.get("chave"):
             kw["api_key"] = self.ia["chave"]
         if self.ia.get("api_base"):
             kw["api_base"] = self.ia["api_base"]
         if self.ia["modelo"].startswith("gemini/"):
             kw["response_format"] = {"type": "json_object"}
+        if self._is_nvidia():
+            kw["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False, "thinking": False}}
         return self.lit.completion(**kw)
 
     def testar(self):
         try:
-            self._chamar([{"role": "user", "content": "Reply with: ok"}], 5)
+            self._chamar([{"role": "user", "content": "Reply with: ok"}], 16)
         except Exception as e:  # noqa: BLE001 - as exceções variam por provedor
             raise TraducaoErro(erro_da_ia(e), " ".join(str(e).split())[:300]) from None
 
@@ -244,7 +252,7 @@ class IA:
             sistema = [{"type": "text", "text": sistema, "cache_control": {"type": "ephemeral"}}]
         mensagens = [{"role": "system", "content": sistema},
                      {"role": "user", "content": "Translate:\n" + json.dumps(itens, ensure_ascii=False)}]
-        max_tokens = min(16000, int(sum(len(v) for v in itens.values()) / 2.0) + 512)
+        max_tokens = min(16000, max(2048, int(sum(len(v) for v in itens.values()) / 1.8) + 1024))
         tentativa = 0
         while True:
             if cancelado is not None and cancelado.is_set():

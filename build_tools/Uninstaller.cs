@@ -12,8 +12,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("VideoStudio")]
 [assembly: AssemblyProduct("VideoStudio")]
 [assembly: AssemblyCopyright("Copyright © 2026")]
-[assembly: AssemblyVersion("1.0.3.0")]
-[assembly: AssemblyFileVersion("1.0.3.0")]
+[assembly: AssemblyVersion("1.0.4.0")]
+[assembly: AssemblyFileVersion("1.0.4.0")]
 
 namespace VideoStudioUninstaller
 {

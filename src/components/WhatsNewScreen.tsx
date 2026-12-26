@@ -15,6 +15,18 @@ const RELEASE_NOTES: Record<string, Notes> = {
     pt: ['Primeira versão do VideoStudio', 'Estúdio: cole um link ou solte arquivos e escolha na primeira tag o que fazer', 'Baixar vídeo, áudio, imagens e legendas de centenas de sites', 'Converter, cortar, comprimir, extrair áudio e criar GIF', 'Legendas geradas pela IA, traduzidas e animadas', 'Biblioteca com vídeos, áudios, imagens e textos', 'Escolha de trecho com seletor de horário, só números', 'Legendas inteligentes: mostra os idiomas disponíveis e nunca traduz para o mesmo idioma'],
     en: ['First VideoStudio release', 'Studio: paste a link or drop files and choose in the first tag what to do', 'Download video, audio, images and subtitles from hundreds of sites', 'Convert, cut, compress, extract audio and make GIFs', 'AI-generated, translated and animated subtitles', 'Library with videos, audios, images and texts', 'Clip picker with a clock-style time selector, numbers only', 'Smart subtitles: shows the available languages and never translates to the same language'],
   },
+  '1.0.4': {
+    pt: [
+      'Novo provedor gratuito NVIDIA NIM para tradução de legendas com IA (Nemotron 3.5 Super 120B, Nemotron 3.5 Lightning, Qwen 4 35B e Laguna XS 2.1)',
+      'Modelos gratuitos (NVIDIA NIM e Ollama) sinalizados na escolha do motor de tradução',
+      'Conexão otimizada com a NVIDIA NIM e com o Google Tradutor grátis para evitar travamentos e bloqueios',
+    ],
+    en: [
+      'New free NVIDIA NIM provider for AI subtitle translation (Nemotron 3.5 Super 120B, Nemotron 3.5 Lightning, Qwen 4 35B and Laguna XS 2.1)',
+      'Free models (NVIDIA NIM and Ollama) are clearly marked when picking the translation model',
+      'Optimized NVIDIA NIM and free Google Translate connections to prevent stalls and rate limits',
+    ],
+  },
 };
 
 const KEY = 'app_last_seen_version';
