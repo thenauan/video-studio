@@ -103,7 +103,7 @@ def escolher(config):
         else:
             modelos = prov.get("modelos", [])
         estrela = f"  {ui._ic('⭐', '*')} {t('ai_recommended')}"
-        opcoes = [(m["nome"] + (estrela if m.get("recomendado") else ""), m["id"]) for m in modelos]
+        opcoes = [(m["nome"] + (" · grátis" if m.get("gratis") or prov.get("gratis") else "") + (estrela if m.get("recomendado") else ""), m["id"]) for m in modelos]
         opcoes += [(t("ai_type_model"), "__digitar__"), (t("back"), "__voltar__")]
         modelo = ui.menu(t("ai_model"), opcoes, padrao=config.get("ia_modelo") if any(m["id"] == config.get("ia_modelo") for m in modelos) else None)
         if modelo == "__voltar__":
